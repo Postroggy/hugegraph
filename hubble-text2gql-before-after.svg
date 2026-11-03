@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="960" viewBox="0 0 1800 960"><rect width="1800" height="960" fill="#FFFEFB"/>
+<path d="M87,125 Q260,121 410,125" stroke="#D8E5E7" stroke-width="7" fill="none" stroke-linecap="round"/>
+<text x="88" y="62" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="23" font-weight="bold" text-anchor="start">HUGEGRAPH  /  HUBBLE  /  TEXT2GQL</text>
+<text x="86" y="119" fill="#35495C" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="54" font-weight="bold" text-anchor="start">Keep the master key across Pod restarts</text>
+<text x="89" y="163" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="26" font-weight="normal" text-anchor="start">Why an existing encrypted API key stopped working — and what the Helm fix changes</text>
+<path d="M 102 204 Q 435.1 206 850 206 Q 876 207 873 229 L 875 821 Q 873 846 850 844 Q 506.92 846 100 845 Q 74 846 77 821 L 75 229 Q 76 203 102 204 Z" fill="#FFF4F1" stroke="#E6ABA5" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100,209 Q562.78,206 853,209 M870,231 Q872,537.8 871,821" stroke="#E6ABA5" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M 950 204 Q 1283.1 206 1698 206 Q 1724 207 1721 229 L 1723 821 Q 1721 846 1698 844 Q 1354.92 846 948 845 Q 922 846 925 821 L 923 229 Q 924 203 950 204 Z" fill="#F0F9F4" stroke="#A1CDBF" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M948,209 Q1410.78,206 1701,209 M1718,231 Q1720,537.8 1719,821" stroke="#A1CDBF" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="128" y="266" fill="#CE6A65" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="43" font-weight="bold" text-anchor="start">BEFORE</text>
+<path d="M129,279 Q214.5,277.5 296,280" stroke="#CE6A65" stroke-width="4" fill="none" stroke-linecap="round" />
+<text x="322" y="265" fill="#9C6D6C" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="normal" text-anchor="start">key outside the data volume</text>
+<text x="974" y="266" fill="#318A7B" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="43" font-weight="bold" text-anchor="start">AFTER</text>
+<path d="M975,279 Q1046.5,277.5 1114,280" stroke="#318A7B" stroke-width="4" fill="none" stroke-linecap="round" />
+<text x="1140" y="265" fill="#528A7D" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="normal" text-anchor="start">key persisted with H2</text>
+<path d="M 134 321 Q 258.55 323 417 323 Q 436 324 433 339 L 435 521 Q 433 539 417 537 Q 287.26 539 132 538 Q 113 539 116 521 L 114 339 Q 115 320 134 321 Z" fill="#FFFFFF" stroke="#8D9DAA" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M139,326 Q309.59000000000003,323 413,326 M430,348 Q432,434.32 431,514" stroke="#8D9DAA" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M 535 321 Q 659.55 323 818 323 Q 837 324 834 339 L 836 521 Q 834 539 818 537 Q 688.26 539 533 538 Q 514 539 517 521 L 515 339 Q 516 320 535 321 Z" fill="#FFFFFF" stroke="#8D9DAA" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540,326 Q710.59,323 814,326 M831,348 Q833,434.32 832,514" stroke="#8D9DAA" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="143" y="363" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="29" font-weight="bold" text-anchor="start">Hubble Pod A</text>
+<text x="544" y="363" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="29" font-weight="bold" text-anchor="start">Hubble Pod B</text>
+<path d="M143,377 Q268,375 389,377" stroke="#D6DFE4" stroke-width="2" fill="none" stroke-linecap="round" />
+<path d="M544,377 Q669,375 790,377" stroke="#D6DFE4" stroke-width="2" fill="none" stroke-linecap="round" />
+<g stroke="#CE6A65" stroke-width="3.08" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="168" cy="420" r="10.56"/><path d="M176.8,427.92 l18.48,18.48 m-7.04,-7.04 l-5.28,5.28 m11.44,-1.76 l-5.28,5.28"/></g>
+<g stroke="#CE6A65" stroke-width="3.08" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="568" cy="420" r="10.56"/><path d="M576.8,427.92 l18.48,18.48 m-7.04,-7.04 l-5.28,5.28 m11.44,-1.76 l-5.28,5.28"/></g>
+<text x="215" y="429" fill="#CE6A65" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="26" font-weight="bold" text-anchor="start">master key A</text>
+<text x="615" y="429" fill="#CE6A65" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="bold" text-anchor="start">new key B</text>
+<text x="143" y="478" fill="#657687" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="normal" text-anchor="start">/hubble/data/</text>
+<text x="143" y="507" fill="#657687" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="normal" text-anchor="start">text2gql-master.key</text>
+<text x="544" y="478" fill="#657687" font-family="DejaVu Sans Mono, monospace" font-size="24" font-weight="normal" text-anchor="start">/hubble/data/</text>
+<text x="544" y="507" fill="#657687" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="normal" text-anchor="start">text2gql-master.key</text>
+<text x="473" y="361" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="22" font-weight="bold" text-anchor="middle">replace</text>
+<path d="M441,398 Q477,396 509,398" stroke="#CE6A65" stroke-width="3.5" fill="none" stroke-linecap="round" />
+<path d="M497.7,404.5 L509,398 L497.7,391.5" fill="none" stroke="#CE6A65" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 170 634 Q 441.25 636 779 636 Q 798 637 795 652 L 797 752 Q 795 770 779 768 Q 499.3 770 168 769 Q 149 770 152 752 L 150 652 Q 151 633 170 634 Z" fill="#F9FCFF" stroke="#8EA8BA" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M175,639 Q544.45,636 775,639 M792,661 Q794,704.6800000000001 793,745" stroke="#8EA8BA" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="178" y="669" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="bold" text-anchor="start">PERSISTENT VOLUME   /hubble-data</text>
+<g fill="none" stroke="#304B60" stroke-width="3" stroke-linecap="round"><ellipse cx="207" cy="704" rx="29" ry="10"/><path d="M178,704 v34 q29 19 58 0 v-34 M178,721 q29 18 58 0"/></g>
+<text x="254" y="716" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="normal" text-anchor="start">H2 database  +  encrypted API key</text>
+<text x="474" y="746" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="22" font-weight="normal" text-anchor="middle">Saved with key A</text>
+<path d="M269,546 Q271,584.5 269,627" stroke="#7296AA" stroke-width="3" fill="none" stroke-linecap="round" />
+<path d="M262.5,615.7 L269,627 L275.5,615.7" fill="none" stroke="#7296AA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M686,546 Q688,577.5 686,613" stroke="#CE6A65" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="7 9"/>
+<path d="M679.5,601.7 L686,613 L692.5,601.7" fill="none" stroke="#CE6A65" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M674,584 l24,24 M698,584 l-24,24" stroke="#CE6A65" stroke-width="5" stroke-linecap="round"/>
+<text x="730" y="595" fill="#CE6A65" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="23" font-weight="bold" text-anchor="middle">decrypt fails</text>
+<path d="M142,798 l28,28 M170,798 l-28,28" stroke="#CE6A65" stroke-width="5" stroke-linecap="round"/>
+<text x="186" y="822" fill="#CE6A65" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="bold" text-anchor="start">Pod replacement rotates the key</text>
+<path d="M 982 321 Q 1106.55 323 1265 323 Q 1284 324 1281 339 L 1283 521 Q 1281 539 1265 537 Q 1135.26 539 980 538 Q 961 539 964 521 L 962 339 Q 963 320 982 321 Z" fill="#FFFFFF" stroke="#84A8A2" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M987,326 Q1157.59,323 1261,326 M1278,348 Q1280,434.32 1279,514" stroke="#84A8A2" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M 1384 321 Q 1508.55 323 1667 323 Q 1686 324 1683 339 L 1685 521 Q 1683 539 1667 537 Q 1537.26 539 1382 538 Q 1363 539 1366 521 L 1364 339 Q 1365 320 1384 321 Z" fill="#FFFFFF" stroke="#84A8A2" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1389,326 Q1559.59,323 1663,326 M1680,348 Q1682,434.32 1681,514" stroke="#84A8A2" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="991" y="363" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="29" font-weight="bold" text-anchor="start">Hubble Pod A</text>
+<text x="1393" y="363" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="29" font-weight="bold" text-anchor="start">Hubble Pod B</text>
+<path d="M991,377 Q1116,375 1237,377" stroke="#D6DFE4" stroke-width="2" fill="none" stroke-linecap="round" />
+<path d="M1393,377 Q1518,375 1639,377" stroke="#D6DFE4" stroke-width="2" fill="none" stroke-linecap="round" />
+<text x="991" y="425" fill="#318A7B" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="28" font-weight="bold" text-anchor="start">Startup wrapper</text>
+<text x="991" y="465" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="24" font-weight="normal" text-anchor="start">sets master key path</text>
+<text x="991" y="505" fill="#318A7B" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="bold" text-anchor="start">→ /hubble-data/</text>
+<text x="1393" y="425" fill="#318A7B" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="28" font-weight="bold" text-anchor="start">Startup wrapper</text>
+<text x="1393" y="465" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="24" font-weight="normal" text-anchor="start">uses the same path</text>
+<text x="1393" y="505" fill="#318A7B" font-family="DejaVu Sans Mono, monospace" font-size="22" font-weight="bold" text-anchor="start">→ /hubble-data/</text>
+<text x="1325" y="361" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="22" font-weight="bold" text-anchor="middle">replace</text>
+<path d="M1289,398 Q1325.5,396 1358,398" stroke="#318A7B" stroke-width="3.5" fill="none" stroke-linecap="round" />
+<path d="M1346.7,404.5 L1358,398 L1346.7,391.5" fill="none" stroke="#318A7B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1020 634 Q 1291.25 636 1629 636 Q 1648 637 1645 652 L 1647 752 Q 1645 770 1629 768 Q 1349.3 770 1018 769 Q 999 770 1002 752 L 1000 652 Q 1001 633 1020 634 Z" fill="#F7FFFC" stroke="#7AAE9D" stroke-width="3.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1025,639 Q1394.45,636 1625,639 M1642,661 Q1644,704.6800000000001 1643,745" stroke="#7AAE9D" opacity=".18" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="1027" y="669" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="bold" text-anchor="start">PERSISTENT VOLUME   /hubble-data</text>
+<g fill="none" stroke="#304B60" stroke-width="3" stroke-linecap="round"><ellipse cx="1060" cy="707" rx="29" ry="10"/><path d="M1031,707 v34 q29 19 58 0 v-34 M1031,724 q29 18 58 0"/></g>
+<text x="1104" y="716" fill="#304B60" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="28" font-weight="bold" text-anchor="start">H2 DB</text>
+<g stroke="#318A7B" stroke-width="2.8699999999999997" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="1278" cy="703" r="9.84"/><path d="M1286.2,710.38 l17.22,17.22 m-6.56,-6.56 l-4.92,4.92 m10.66,-1.64 l-4.92,4.92"/></g>
+<text x="1323" y="712" fill="#318A7B" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="28" font-weight="bold" text-anchor="start">master.key</text>
+<text x="1326" y="747" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="22" font-weight="normal" text-anchor="middle">Same key after restart</text>
+<path d="M1112,546 Q1114,583.5 1112,625" stroke="#318A7B" stroke-width="3.2" fill="none" stroke-linecap="round" />
+<path d="M1105.5,613.7 L1112,625 L1118.5,613.7" fill="none" stroke="#318A7B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1542,546 Q1544,583.5 1542,625" stroke="#318A7B" stroke-width="3.2" fill="none" stroke-linecap="round" />
+<path d="M1535.5,613.7 L1542,625 L1548.5,613.7" fill="none" stroke="#318A7B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M995,811 l10,10 20,-24" stroke="#318A7B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1038" y="822" fill="#318A7B" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="27" font-weight="bold" text-anchor="start">Existing API key decrypts after restart</text>
+<path d="M87,891 Q901,889.5 1711,892" stroke="#E3E8E8" stroke-width="2" fill="none" stroke-linecap="round" />
+<text x="88" y="925" fill="#657687" font-family="Comic Neue, DejaVu Sans, sans-serif" font-size="23" font-weight="normal" text-anchor="start">Helm startup pins text2gql.shared.master_key_file to /hubble-data/text2gql-master.key</text>
+</svg>
