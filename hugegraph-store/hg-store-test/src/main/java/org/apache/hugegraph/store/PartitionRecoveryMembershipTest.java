@@ -297,10 +297,19 @@ public class PartitionRecoveryMembershipTest {
     }
 
     @Test
-    public void testPdExclusionBlocksRecoveryWithoutRetiringData() {
+    public void testPdExclusionSkipsPartitionWithoutRetiringData() {
         directGroup = group(1L);
-        assertRecoveryBlocked();
+        Metapb.ShardGroup original = localGroup.get();
+
+        manager.loadPartition();
+
         assertFalse(manager.hasPartition("graph", GROUP));
+        assertSame(original, localGroup.get());
+        assertEquals(1, persisted.size());
+        verify(wrapper, never()).put(anyInt(), any(byte[].class), any(byte[].class));
+        verify(wrapper, never()).delete(anyInt(), any(byte[].class));
+        verify(metadata, never()).removePartitionStore(anyInt());
+        verify(heartbeat, never()).requestExit(anyInt());
     }
 
     @Test

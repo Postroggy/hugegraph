@@ -105,10 +105,6 @@ public class PartitionManager extends GlobalMetaStore {
 
         private static final long serialVersionUID = 1L;
 
-        private InvalidShardException() {
-            super("Local partition does not belong to this store");
-        }
-
         private InvalidShardException(String message, Throwable cause) {
             super(message, cause);
         }
@@ -285,9 +281,17 @@ public class PartitionManager extends GlobalMetaStore {
             var pdGroup = recoveryShardGroup(partId);
             var shards = pdGroup.getShardsList();
             if (shards.stream().noneMatch(s -> s.getStoreId() == storeId)) {
-                log.error("partition {} is illegal. store id {} not in valid shard group:{}",
-                          partId, storeId, shards2Peers(shards));
-                throw new InvalidShardException();
+                // This replica is not a member of PD's shard group any more, which can happen
+                // when the group was reallocated while this Store was offline. Keep the local
+                // data but do not serve it: the group is repaired by patrolPartitions, and the
+                // partition is re-created from a peer once PD adds this Store back. Exiting the
+                // whole Store here makes that repair impossible, because reallocShards needs the
+                // Store to be online.
+                retainedPartitions.add(partId);
+                log.error("partition {} is illegal. store id {} not in valid shard group:{}, " +
+                          "skipping local data", partId, storeId, shards2Peers(shards));
+                wrapper.close(partId);
+                continue;
             }
             List<Metapb.Partition> recoverableParts = new ArrayList<>();
             for (var metaPart : metaParts) {

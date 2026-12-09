@@ -128,6 +128,15 @@ public class TaskScheduleService {
 
         }, 60, 60, TimeUnit.SECONDS);
         executor.scheduleWithFixedDelay(() -> {
+            try {
+                if (isLeader()) {
+                    repairShardGroups();
+                }
+            } catch (Throwable e) {
+                log.error("repairShardGroups exception: ", e);
+            }
+        }, 60, 60, TimeUnit.SECONDS);
+        executor.scheduleWithFixedDelay(() -> {
             if (isLeader()) {
                 kvService.clearTTLData();
             }
@@ -253,13 +262,7 @@ public class TaskScheduleService {
             return null;
         }
 
-        // If the number of replicas is inconsistent, reallocate replicas
-        for (Metapb.ShardGroup group : storeService.getShardGroups()) {
-            if (group.getShardsCount() != pdConfig.getPartition().getShardCount()) {
-                storeService.reallocShards(group);
-                kvService.put(BALANCE_SHARD_KEY, "DOING", 180 * 1000);
-            }
-        }
+        repairShardGroups();
         // Check if the shard is online.
         Map<Long, Metapb.Store> tombStores = storeService.getTombStores().stream().collect(
                 Collectors.toMap(Metapb.Store::getId, t -> t));
@@ -280,6 +283,21 @@ public class TaskScheduleService {
         }
 
         return null;
+    }
+
+    /**
+     * Restore the configured replica count of every shard group that drifted, for example
+     * because a Store was offline when the group was created or shrunk. Runs on the PD leader
+     * only; {@link StoreNodeService#reallocShards} refuses to place replicas when there are not
+     * enough eligible Stores, so a transient outage cannot shrink a group.
+     */
+    private void repairShardGroups() throws PDException {
+        for (Metapb.ShardGroup group : storeService.getShardGroups()) {
+            if (group.getShardsCount() != pdConfig.getPartition().getShardCount()) {
+                storeService.reallocShards(group);
+                kvService.put(BALANCE_SHARD_KEY, "DOING", 180 * 1000);
+            }
+        }
     }
 
     /**
