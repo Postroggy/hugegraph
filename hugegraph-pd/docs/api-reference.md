@@ -117,8 +117,9 @@ establish that an already dispatched migration has completed or recover a lost S
 state, just as registration and heartbeat already reject a retired identity.
 Heartbeats, registration and management state changes serialize their Store-state updates.
 Re-registering an `Exiting` Store preserves that state even when its address is in the initial
-Store list. This preserves the drain intent, but does not replace checking restored engines and
-actual Raft configuration after a process restart.
+Store list. If its Raft address changes, PD saves the new address and notifies node watchers.
+Registering the same address again does not send another Raft address change event.
+After a restart, verify the restored engines and actual Raft configuration.
 
 ```protobuf
 message Store {

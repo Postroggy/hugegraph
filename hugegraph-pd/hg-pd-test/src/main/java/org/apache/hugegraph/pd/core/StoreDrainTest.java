@@ -394,6 +394,52 @@ public class StoreDrainTest {
     }
 
     @Test
+    public void testExitingStoreRaftChangeNotifiesAfterPersistence() throws Exception {
+        for (long age : new long[]{0L, 30000L, 60000L}) {
+            Fixture fixture = new Fixture();
+            StoreStatusListener listener = Mockito.mock(StoreStatusListener.class);
+            setField(fixture.service, "statusListeners", List.of(listener));
+            Metapb.Store source = Metapb.Store.newBuilder().setId(4L).setState(Metapb.StoreState.Exiting)
+                                             .setRaftAddress("old:8501")
+                                             .setLastHeartbeat(System.currentTimeMillis() - age).build();
+            fixture.stores.put(4L, source);
+            Metapb.Store request = source.toBuilder().setState(Metapb.StoreState.Up)
+                                         .setRaftAddress("new:8501").build();
+
+            Metapb.Store registered = fixture.service.register(request);
+
+            Assert.assertEquals(4L, registered.getId());
+            Assert.assertEquals(Metapb.StoreState.Exiting, registered.getState());
+            Assert.assertEquals("new:8501", registered.getRaftAddress());
+            Mockito.when(fixture.meta.getActiveStores()).thenReturn(List.of(registered));
+            Assert.assertTrue(fixture.service.getPlacementStores().isEmpty());
+            var order = Mockito.inOrder(fixture.meta, listener);
+            order.verify(fixture.meta).updateStore(registered);
+            order.verify(fixture.meta).keepStoreAlive(registered);
+            order.verify(listener).onStoreRaftChanged(registered);
+            fixture.service.register(request);
+            Mockito.verifyNoMoreInteractions(listener);
+        }
+    }
+
+    @Test
+    public void testUpStoreRaftChangeStillChecksPreviousHeartbeat() throws Exception {
+        Fixture fixture = new Fixture();
+        Metapb.Store source = Metapb.Store.newBuilder().setId(4L).setState(Metapb.StoreState.Up)
+                                         .setRaftAddress("old:8501")
+                                         .setLastHeartbeat(System.currentTimeMillis()).build();
+        fixture.stores.put(4L, source);
+        Metapb.Store request = source.toBuilder().setRaftAddress("new:8501").build();
+
+        PDException error = Assert.assertThrows(PDException.class, () -> fixture.service.register(request));
+        Assert.assertEquals(Pdpb.ErrorType.STORE_PROHIBIT_DUPLICATE_VALUE, error.getErrorCode());
+        fixture.stores.put(4L, source.toBuilder().setLastHeartbeat(System.currentTimeMillis() - 30000L).build());
+        Assert.assertEquals(0L, fixture.service.register(request).getId());
+        Mockito.verify(fixture.meta, Mockito.never()).updateStore(Mockito.any());
+        Mockito.verify(fixture.meta, Mockito.never()).keepStoreAlive(Mockito.any());
+    }
+
+    @Test
     public void testHeartbeatCannotOverwriteConcurrentDrainIntent() throws Exception {
         assertStateUpdateSerializesWithDrain(false);
     }

@@ -192,10 +192,10 @@ public class StoreNodeService {
                             .setLastHeartbeat(System.currentTimeMillis()).build();
 
         long current = System.currentTimeMillis();
-        boolean raftChanged = false;
-        // On-line status Raft Address there has been a change
-        if (!Objects.equals(lastStore.getRaftAddress(), store.getRaftAddress()) &&
-            storeState == Metapb.StoreState.Up) {
+        boolean addressChanged = !Objects.equals(lastStore.getRaftAddress(), store.getRaftAddress());
+        // A draining Store can still host Raft peers, but its re-registration must keep its ID.
+        boolean notifyRaftChange = addressChanged && storeState == Metapb.StoreState.Exiting;
+        if (addressChanged && storeState == Metapb.StoreState.Up) {
             // If the time interval is too short and the raft changes, it is considered an
             // invalid store
             if (current - lastStore.getLastHeartbeat() < STORE_HEART_BEAT_INTERVAL * 0.8) {
@@ -203,8 +203,7 @@ public class StoreNodeService {
                                       String.format("Store id %d may be duplicate. addr: %s",
                                                     store.getId(), store.getAddress()));
             } else if (current - lastStore.getLastHeartbeat() > STORE_HEART_BEAT_INTERVAL * 1.2) {
-                // It is considered that a change has occurred
-                raftChanged = true;
+                notifyRaftChange = true;
             } else {
                 // Wait for the next registration
                 return Metapb.Store.newBuilder(store).setId(0L).build();
@@ -222,8 +221,7 @@ public class StoreNodeService {
             storeInfoMeta.keepStoreAlive(store);
         }
 
-        // Wait for the store information to be saved before sending the changes
-        if (raftChanged) {
+        if (notifyRaftChange) {
             onStoreRaftAddressChanged(store);
         }
 
