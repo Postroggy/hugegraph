@@ -779,6 +779,10 @@ curl -u hg:"${PD_SECRET}" http://192.168.1.10:8620/v1/stores
 }
 ```
 
+When an existing Store changes its Raft address, PD may defer registration by returning
+a zero Store ID. The Store retries with its original ID. After registration succeeds,
+verify that the same `storeId` appears with the new `raftAddress`.
+
 ---
 
 ### Step 4: Deploy HugeGraph Server

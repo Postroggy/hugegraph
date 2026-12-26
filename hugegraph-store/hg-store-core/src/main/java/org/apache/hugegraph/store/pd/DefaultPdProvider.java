@@ -136,6 +136,10 @@ public class DefaultPdProvider implements PdProvider {
         Metapb.Store protoObj = store.getProtoObj();
         try {
             storeId = pdClient.registerStore(protoObj);
+            if (storeId == 0L) {
+                // PD defers a Raft address change until the Store retries with the same ID.
+                return 0L;
+            }
             store.setId(storeId);
             if (pdClient.getStore(storeId).getState() != Metapb.StoreState.Up) {
                 LOG.warn("Store {} is not activated, state is {}", storeId,

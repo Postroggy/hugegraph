@@ -33,6 +33,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.apache.hugegraph.pd.client.PDClient;
 import org.apache.hugegraph.pd.common.PDException;
 import org.apache.hugegraph.pd.grpc.Metapb;
 import org.apache.hugegraph.pd.grpc.Pdpb.ErrorType;
@@ -43,6 +44,7 @@ import org.apache.hugegraph.store.meta.Store;
 import org.apache.hugegraph.store.meta.StoreMetadata;
 import org.apache.hugegraph.store.metric.HgMetricService;
 import org.apache.hugegraph.store.options.HgStoreEngineOptions;
+import org.apache.hugegraph.store.pd.DefaultPdProvider;
 import org.apache.hugegraph.store.pd.PdProvider;
 import org.apache.hugegraph.store.util.PartitionMetaStoreWrapper;
 import org.junit.Assert;
@@ -58,6 +60,28 @@ public class HeartbeatShutdownTest {
     @Test
     public void testInvalidRecoveredShardExitsAfterNodeDestroy() throws Exception {
         assertFatalExit("recovery", 0);
+    }
+
+    @Test
+    public void testRegistrationRetryKeepsStoreIdentity() throws Exception {
+        PDClient client = Mockito.mock(PDClient.class);
+        DefaultPdProvider provider = Mockito.mock(DefaultPdProvider.class, Mockito.CALLS_REAL_METHODS);
+        setField(DefaultPdProvider.class, provider, "pdClient", client);
+        Store store = new Store();
+        store.setId(4L);
+        store.setStoreAddress("store:8500");
+        store.setRaftAddress("new:8501");
+        store.setDeployPath("");
+        store.setDataPath("");
+        Mockito.when(client.registerStore(store.getProtoObj())).thenReturn(0L, 4L);
+        Mockito.when(client.getStore(4L)).thenReturn(Metapb.Store.newBuilder()
+                                                         .setId(4L).setState(Metapb.StoreState.Up).build());
+
+        Assert.assertEquals(0L, provider.registerStore(store));
+        Assert.assertEquals(4L, store.getId());
+        Mockito.verify(client, Mockito.never()).getStore(0L);
+        Assert.assertEquals(4L, provider.registerStore(store));
+        Mockito.verify(client, Mockito.times(2)).registerStore(store.getProtoObj());
     }
 
     @Test
