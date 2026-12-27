@@ -62,8 +62,15 @@ a fallback. It cannot restore rows already invisible to that source.
    Completion is asynchronous. Wait for a new published `snapshot_<index>`
    directory on **every** voter. Confirm a common index, term and membership
    per group. Direct JRaft requests can leave different boundaries.
-3. Cleanly stop every Store and then PD. Keep an independent, restorable cold
-   backup of PD, **all** Store roots and their configurations from this boundary.
+3. Cleanly stop every Store and then PD. Verify that each Store JVM has exited
+   before copying data. The 1.7.0 stop script polls for 30 seconds. The Spring
+   shutdown listener can wait 60 seconds and then another 30 seconds per call,
+   and it can run more than once. A separate hook can print
+   `Shut down complete.` while the JVM is still running. If the script times
+   out, check the process and logs and allow shutdown to finish. Do not force
+   termination to meet the script timeout.
+4. Keep an independent, restorable cold backup of PD, **all** Store roots
+   and their configurations from this boundary.
    Preserve sparse Raft segments when copying the files. For example, use
    GNU `cp -a --sparse=always` for a cold file backup on independent media.
    Compare `du -sh` with `du -sh --apparent-size` to detect sparse allocation.
