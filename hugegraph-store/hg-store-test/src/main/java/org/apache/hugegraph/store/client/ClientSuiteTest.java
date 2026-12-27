@@ -40,6 +40,7 @@ import org.junit.runners.Suite;
         NotifyingExecutorTest.class,
         NodeTxSessionProxyTest.class,
         OrderedKvIteratorTest.class,
+        SequencedIteratorTest.class,
         CommonKvStreamObserverTest.class,
         KvStreamTypeTest.class,
         MultiStreamIteratorTest.class,
