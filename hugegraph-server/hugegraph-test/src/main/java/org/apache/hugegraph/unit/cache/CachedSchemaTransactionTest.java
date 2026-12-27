@@ -31,6 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.apache.hugegraph.HugeFactory;
 import org.apache.hugegraph.HugeGraph;
@@ -40,6 +41,7 @@ import org.apache.hugegraph.backend.cache.CacheNotifier;
 import org.apache.hugegraph.backend.cache.CacheManager;
 import org.apache.hugegraph.backend.cache.CachedSchemaTransaction;
 import org.apache.hugegraph.backend.cache.CachedSchemaTransactionV2;
+import org.apache.hugegraph.backend.serializer.AbstractSerializer;
 import org.apache.hugegraph.id.Id;
 import org.apache.hugegraph.id.IdGenerator;
 import org.apache.hugegraph.event.EventHub;
@@ -124,6 +126,77 @@ public class CachedSchemaTransactionTest extends BaseUnitTest {
     private static int holderRefCount(Object holder) {
         Integer refCount = Whitebox.getInternalState(holder, "refCount");
         return refCount;
+    }
+
+    @Test
+    public void testStaleIdLookupAfterUpdate() {
+        this.checkStaleRead(reader -> reader.getVertexLabel(IdGenerator.of(1)));
+    }
+
+    @Test
+    public void testStaleNameLookupAfterUpdate() {
+        this.checkStaleRead(reader -> reader.getVertexLabel("person"));
+    }
+
+    @Test
+    public void testStaleScanAfterUpdate() {
+        this.checkStaleRead(reader -> reader.getVertexLabels().get(0));
+    }
+
+    @Test
+    public void testStaleScanAfterRemoval() {
+        VertexLabel old = this.readDuringChange(reader -> reader.getVertexLabels().get(0),
+                                                this.cache()::removeSchema);
+        Assert.assertNull(this.cache().getVertexLabel(old.id()));
+        Assert.assertNull(this.cache().getVertexLabel(old.name()));
+        Assert.assertTrue(this.cache().getVertexLabels().isEmpty());
+    }
+
+    @Test
+    public void testStaleLookupAfterClear() {
+        this.readDuringChange(reader -> reader.getVertexLabel("person"),
+                              old -> this.cache().clearCache(false));
+        Assert.assertEquals(0L, Whitebox.invoke(this.cache(), "idCache", "size"));
+        Assert.assertEquals(0L, Whitebox.invoke(this.cache(), "nameCache", "size"));
+    }
+
+    private void checkStaleRead(Function<CachedSchemaTransaction, VertexLabel> read) {
+        Id appended = IdGenerator.of(2);
+        VertexLabel old = this.readDuringChange(read, original -> {
+            VertexLabel updated = new VertexLabel(this.graph, original.id(), original.name());
+            updated.idStrategy(original.idStrategy());
+            updated.properties(appended);
+            updated.nullableKeys(appended);
+            this.cache().updateVertexLabel(updated);
+        });
+        Assert.assertFalse(old.properties().contains(appended));
+        Assert.assertTrue(this.cache().getVertexLabel(old.id()).properties().contains(appended));
+        Assert.assertTrue(this.cache().getVertexLabel(old.name()).properties().contains(appended));
+        Assert.assertTrue(this.cache().getVertexLabels().get(0).properties().contains(appended));
+    }
+
+    private VertexLabel readDuringChange(Function<CachedSchemaTransaction, VertexLabel> read,
+                                         Consumer<VertexLabel> change) {
+        VertexLabel original = new VertexLabel(this.graph, IdGenerator.of(1), "person");
+        original.idStrategy(IdStrategy.CUSTOMIZE_NUMBER);
+        this.cache().addVertexLabel(original);
+        this.cache().clearCache(false);
+
+        AbstractSerializer serializer = Mockito.spy(this.params.serializer());
+        Mockito.doAnswer(invocation -> {
+            VertexLabel snapshot = (VertexLabel) invocation.callRealMethod();
+            change.accept(original);
+            return snapshot;
+        }).when(serializer).readVertexLabel(Mockito.any(), Mockito.any());
+        HugeGraphParams params = Mockito.spy(this.params);
+        Mockito.doReturn(serializer).when(params).serializer();
+        CachedSchemaTransaction reader = new CachedSchemaTransaction(
+                params, this.params.loadSchemaStore());
+        try {
+            return read.apply(reader);
+        } finally {
+            reader.close();
+        }
     }
 
     @Test

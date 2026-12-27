@@ -130,7 +130,6 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
                 HugeType type = (HugeType) args[1];
                 Id id = (Id) args[2];
                 this.invalidateCache(type, id);
-                this.resetCachedAll(type);
                 return true;
             } else if (Cache.ACTION_CLEAR.equals(args[0])) {
                 event.checkArgs(String.class, HugeType.class);
@@ -206,11 +205,6 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
                                    action, type);
     }
 
-    private void resetCachedAll(HugeType type) {
-        // Set the cache all flag of the schema type to false
-        this.cachedTypes().put(type, false);
-    }
-
     private void resetCachedAllIfReachedCapacity() {
         if (this.idCache.size() >= this.idCache.capacity()) {
             LOG.warn("Schema cache reached capacity({}): {}",
@@ -224,44 +218,52 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
     }
 
     public void clearCache(boolean notify) {
-        this.idCache.clear();
-        this.nameCache.clear();
-        this.arrayCaches.clear();
+        synchronized (this.arrayCaches) {
+            this.idCache.clear();
+            this.nameCache.clear();
+            this.arrayCaches.clear();
+            this.arrayCaches.generation++;
+        }
 
         if (notify) {
             this.notifyChanges(Cache.ACTION_CLEAR, null);
         }
     }
 
+    private void cacheWritten(SchemaElement schema) {
+        synchronized (this.arrayCaches) {
+            this.updateCache(schema);
+            this.arrayCaches.generation++;
+        }
+    }
+
+    private void cacheIfCurrent(SchemaElement schema, long generation) {
+        synchronized (this.arrayCaches) {
+            if (this.arrayCaches.generation == generation) {
+                this.updateCache(schema);
+            }
+        }
+    }
+
     private void updateCache(SchemaElement schema) {
         this.resetCachedAllIfReachedCapacity();
-
-        // update id cache
-        Id prefixedId = generateId(schema.type(), schema.id());
-        this.idCache.update(prefixedId, schema);
-
-        // update name cache
-        Id prefixedName = generateId(schema.type(), schema.name());
-        this.nameCache.update(prefixedName, schema);
-
-        // update optimized array cache
+        this.idCache.update(generateId(schema.type(), schema.id()), schema);
+        this.nameCache.update(generateId(schema.type(), schema.name()), schema);
         this.arrayCaches.updateIfNeeded(schema);
     }
 
     private void invalidateCache(HugeType type, Id id) {
-        // remove from id cache and name cache
-        Id prefixedId = generateId(type, id);
-        Object value = this.idCache.get(prefixedId);
-        if (value != null) {
-            this.idCache.invalidate(prefixedId);
-
-            SchemaElement schema = (SchemaElement) value;
-            Id prefixedName = generateId(schema.type(), schema.name());
-            this.nameCache.invalidate(prefixedName);
+        synchronized (this.arrayCaches) {
+            Id prefixedId = generateId(type, id);
+            SchemaElement schema = (SchemaElement) this.idCache.get(prefixedId);
+            if (schema != null) {
+                this.idCache.invalidate(prefixedId);
+                this.nameCache.invalidate(generateId(type, schema.name()));
+            }
+            this.arrayCaches.remove(type, id);
+            this.cachedTypes().put(type, false);
+            this.arrayCaches.generation++;
         }
-
-        // remove from optimized array cache
-        this.arrayCaches.remove(type, id);
     }
 
     @Override
@@ -269,7 +271,7 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
                                 Consumer<SchemaElement> updateCallback) {
         super.updateSchema(schema, updateCallback);
 
-        this.updateCache(schema);
+        this.cacheWritten(schema);
 
         this.notifyChanges(Cache.ACTION_INVALID, schema.type(), schema.id());
     }
@@ -278,7 +280,7 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
     protected void addSchema(SchemaElement schema) {
         super.addSchema(schema);
 
-        this.updateCache(schema);
+        this.cacheWritten(schema);
 
         this.notifyChanges(Cache.ACTION_INVALID, schema.type(), schema.id());
     }
@@ -286,7 +288,7 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
     @Override
     @SuppressWarnings("unchecked")
     protected <T extends SchemaElement> T getSchema(HugeType type, Id id) {
-        // try get from optimized array cache
+        long generation = this.arrayCaches.generation;
         if (id.number() && id.asLong() > 0L) {
             SchemaElement value = this.arrayCaches.get(type, id);
             if (value != null) {
@@ -294,37 +296,29 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
             }
         }
 
-        Id prefixedId = generateId(type, id);
-        Object value = this.idCache.get(prefixedId);
+        T value = (T) this.idCache.get(generateId(type, id));
         if (value == null) {
             value = super.getSchema(type, id);
             if (value != null) {
-                SchemaElement schema = (SchemaElement) value;
-                // update id cache, name cache and optimized array cache
-                this.updateCache(schema);
+                this.cacheIfCurrent(value, generation);
             }
-        } else {
-            // update optimized array cache for the result from id cache
-            this.arrayCaches.updateIfNeeded((SchemaElement) value);
         }
-
-        return (T) value;
+        return value;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     protected <T extends SchemaElement> T getSchema(HugeType type,
                                                     String name) {
-        Id prefixedName = generateId(type, name);
-        Object value = this.nameCache.get(prefixedName);
+        T value = (T) this.nameCache.get(generateId(type, name));
         if (value == null) {
+            long generation = this.arrayCaches.generation;
             value = super.getSchema(type, name);
             if (value != null) {
-                SchemaElement schema = (SchemaElement) value;
-                this.updateCache(schema);
+                this.cacheIfCurrent(value, generation);
             }
         }
-        return (T) value;
+        return value;
     }
 
     @Override
@@ -350,22 +344,26 @@ public final class CachedSchemaTransaction extends SchemaTransaction {
                 }
             });
             return results;
-        } else {
-            this.cachedTypes().remove(type);
-            List<T> results = super.getAllSchema(type);
+        }
+
+        long generation = this.arrayCaches.generation;
+        List<T> results = super.getAllSchema(type);
+        synchronized (this.arrayCaches) {
             long free = this.idCache.capacity() - this.idCache.size();
-            if (results.size() <= free) {
-                // Update cache
+            if (generation == this.arrayCaches.generation && results.size() <= free) {
                 for (T schema : results) {
                     this.updateCache(schema);
                 }
-                this.cachedTypes().putIfAbsent(type, true);
+                this.cachedTypes().put(type, true);
             }
-            return results;
         }
+        return results;
     }
 
     private static final class SchemaCaches<V extends SchemaElement> {
+
+        // Transactions share this monitor. Never hold it across a store read.
+        private volatile long generation;
 
         private final int size;
 
