@@ -344,6 +344,7 @@ public class NodeTxSessionProxyTest {
             Assert.assertEquals(1, stream.closeRequests);
             Assert.assertFalse(scan.hasNext());
         }
+        Assert.assertEquals(1, stream.dataRequests);
         Assert.assertEquals(1, stream.closeRequests);
     }
 
