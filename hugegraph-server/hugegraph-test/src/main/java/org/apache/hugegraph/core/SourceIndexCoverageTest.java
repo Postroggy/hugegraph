@@ -625,6 +625,12 @@ public class SourceIndexCoverageTest extends BaseCoreTest {
         ConditionQuery invalid = new ConditionQuery(HugeType.VERTEX);
         invalid.query(Condition.eq(graph().propertyKey("coverageScore").id(), "not-an-int"));
         Assert.assertThrows(NoIndexException.class, () -> graph().vertices(invalid).hasNext());
+        if (storeFeatures().supportsQueryByPage()) {
+            ConditionQuery firstPage = invalid.copy();
+            firstPage.limit(1);
+            firstPage.page("");
+            Assert.assertThrows(NoIndexException.class, () -> graph().vertices(firstPage).hasNext());
+        }
 
         graph().schema().indexLabel("coverageAByScore").onV("coverageA")
                .by("coverageScore").secondary().create();
