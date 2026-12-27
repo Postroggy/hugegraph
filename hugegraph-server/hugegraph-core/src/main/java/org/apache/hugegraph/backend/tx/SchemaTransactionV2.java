@@ -304,20 +304,11 @@ public class SchemaTransactionV2 implements ISchemaTransaction {
 
     @Watched(prefix = "schema")
     public void addIndexLabel(SchemaLabel baseLabel, IndexLabel indexLabel) {
-        /*
-         * Create index and update index name in base-label(VL/EL)
-         * TODO: should wrap update base-label and create index in one tx.
-         */
-        this.addSchema(indexLabel);
-
         if (baseLabel.equals(VertexLabel.OLAP_VL)) {
+            this.addSchema(indexLabel);
             return;
         }
-
-        this.updateSchema(baseLabel, schema -> {
-            // NOTE: Do schema update in the lock block
-            baseLabel.addIndexLabel(indexLabel.id());
-        });
+        SchemaTransaction.updateBaseLabel(this, indexLabel, this::addSchema);
     }
 
     @Watched(prefix = "schema")
@@ -372,29 +363,7 @@ public class SchemaTransactionV2 implements ISchemaTransaction {
 
     @Override
     public void removeIndexLabelFromBaseLabel(IndexLabel indexLabel) {
-        HugeType baseType = indexLabel.baseType();
-        Id baseValue = indexLabel.baseValue();
-        SchemaLabel baseLabel;
-        if (baseType == HugeType.VERTEX_LABEL) {
-            baseLabel = this.getVertexLabel(baseValue);
-        } else {
-            assert baseType == HugeType.EDGE_LABEL;
-            baseLabel = this.getEdgeLabel(baseValue);
-        }
-
-        if (baseLabel == null) {
-            LOG.info("The base label '{}' of index label '{}' " +
-                     "may be deleted before", baseValue, indexLabel);
-            return;
-        }
-        if (baseLabel.equals(VertexLabel.OLAP_VL)) {
-            return;
-        }
-
-        this.updateSchema(baseLabel, schema -> {
-            // NOTE: Do schema update in the lock block
-            baseLabel.removeIndexLabel(indexLabel.id());
-        });
+        SchemaTransaction.updateBaseLabel(this, indexLabel, null);
     }
 
     protected void updateSchema(SchemaElement schema,

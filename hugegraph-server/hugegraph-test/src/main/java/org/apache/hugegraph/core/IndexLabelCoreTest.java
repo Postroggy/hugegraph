@@ -50,6 +50,41 @@ import com.google.common.collect.ImmutableList;
 public class IndexLabelCoreTest extends SchemaCoreTest {
 
     @Test
+    public void testAddIndexAfterBaseLabelReload() {
+        super.initPropertyKeys();
+        SchemaManager schema = graph().schema();
+        VertexLabel original = schema.vertexLabel("person").properties("id", "name")
+                                     .primaryKeys("id").create();
+        IndexLabel index = schema.indexLabel("personByName").onV("person")
+                                 .secondary().by("name").build();
+        params().schemaEventHub().call(Events.CACHE, "clear", null);
+        schema.vertexLabel("person").properties("age").nullableKeys("age").append();
+        this.assertContainsPk(schema.getVertexLabel("person").properties(), "age");
+
+        graph().addIndexLabel(original, index);
+        params().schemaEventHub().call(Events.CACHE, "clear", null);
+        VertexLabel current = schema.getVertexLabel("person");
+        this.assertContainsPk(current.properties(), "name", "age");
+        this.assertContainsPk(current.nullableKeys(), "age");
+        this.assertContainsIl(current.indexLabels(), "personByName");
+    }
+
+    @Test
+    public void testAddIndexAfterBaseEdgeLabelRemoved() {
+        super.initPropertyKeys();
+        SchemaManager schema = graph().schema();
+        schema.vertexLabel("person").properties("id").primaryKeys("id").create();
+        EdgeLabel original = schema.edgeLabel("knows").link("person", "person")
+                                   .properties("age").create();
+        IndexLabel index = schema.indexLabel("knowsByAge").onE("knows")
+                                 .secondary().by("age").build();
+        schema.edgeLabel("knows").remove();
+
+        Assert.assertThrows(NotFoundException.class, () -> graph().addIndexLabel(original, index));
+        Assert.assertNull(params().schemaTransaction().getIndexLabel(index.id()));
+    }
+
+    @Test
     public void testAddIndexLabelOfVertex() {
         super.initPropertyKeys();
         SchemaManager schema = graph().schema();

@@ -37,6 +37,7 @@ import org.apache.hugegraph.backend.store.BackendStore;
 import org.apache.hugegraph.backend.store.SystemSchemaStore;
 import org.apache.hugegraph.config.CoreOptions;
 import org.apache.hugegraph.exception.NotAllowException;
+import org.apache.hugegraph.exception.NotFoundException;
 import org.apache.hugegraph.job.JobBuilder;
 import org.apache.hugegraph.job.schema.EdgeLabelRemoveJob;
 import org.apache.hugegraph.job.schema.IndexLabelRebuildJob;
@@ -298,20 +299,11 @@ public class SchemaTransaction extends IndexableTransaction implements ISchemaTr
 
     @Watched(prefix = "schema")
     public void addIndexLabel(SchemaLabel baseLabel, IndexLabel indexLabel) {
-        /*
-         * Create index and update index name in base-label(VL/EL)
-         * TODO: should wrap update base-label and create index in one tx.
-         */
-        this.addSchema(indexLabel);
-
         if (baseLabel.equals(VertexLabel.OLAP_VL)) {
+            this.addSchema(indexLabel);
             return;
         }
-
-        this.updateSchema(baseLabel, schema -> {
-            // NOTE: Do schema update in the lock block
-            baseLabel.addIndexLabel(indexLabel.id());
-        });
+        updateBaseLabel(this, indexLabel, this::addSchema);
     }
 
     @Watched(prefix = "schema")
@@ -321,29 +313,44 @@ public class SchemaTransaction extends IndexableTransaction implements ISchemaTr
 
     @Watched(prefix = "schema")
     public void removeIndexLabelFromBaseLabel(IndexLabel indexLabel) {
-        HugeType baseType = indexLabel.baseType();
-        Id baseValue = indexLabel.baseValue();
-        SchemaLabel baseLabel;
-        if (baseType == HugeType.VERTEX_LABEL) {
-            baseLabel = this.getVertexLabel(baseValue);
-        } else {
-            assert baseType == HugeType.EDGE_LABEL;
-            baseLabel = this.getEdgeLabel(baseValue);
-        }
+        updateBaseLabel(this, indexLabel, null);
+    }
 
-        if (baseLabel == null) {
-            LOG.info("The base label '{}' of index label '{}' " +
-                     "may be deleted before", baseValue, indexLabel);
-            return;
+    static void updateBaseLabel(ISchemaTransaction tx, IndexLabel index,
+                                Consumer<IndexLabel> createIndex) {
+        HugeType type = index.baseType();
+        Id id = index.baseValue();
+        LockUtil.Locks locks = new LockUtil.Locks(tx.spaceGraphName());
+        try {
+            if (createIndex != null) {
+                // Keep the builder's index name lock and the index ID lock ahead of the base label lock.
+                locks.lockWrites(LockUtil.hugeType2Group(HugeType.INDEX_LABEL), index.id());
+            }
+            locks.lockWrites(LockUtil.hugeType2Group(type), id);
+            // A cache reload can replace the label while the index is being built.
+            SchemaLabel current = type == HugeType.VERTEX_LABEL ?
+                                  tx.getVertexLabel(id) : tx.getEdgeLabel(id);
+            if (createIndex != null) {
+                if (current == null) {
+                    throw new NotFoundException("Can't create index '%s' on missing %s '%s'",
+                                                index.name(), type, id);
+                }
+                createIndex.accept(index);
+                current.addIndexLabel(index.id());
+            } else {
+                if (current == null || current.equals(VertexLabel.OLAP_VL)) {
+                    return;
+                }
+                current.removeIndexLabel(index.id());
+            }
+            if (current instanceof VertexLabel vertex) {
+                tx.updateVertexLabel(vertex);
+            } else {
+                tx.updateEdgeLabel((EdgeLabel) current);
+            }
+        } finally {
+            locks.unlock();
         }
-        if (baseLabel.equals(VertexLabel.OLAP_VL)) {
-            return;
-        }
-
-        this.updateSchema(baseLabel, schema -> {
-            // NOTE: Do schema update in the lock block
-            baseLabel.removeIndexLabel(indexLabel.id());
-        });
     }
 
     @Watched(prefix = "schema")
