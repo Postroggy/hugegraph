@@ -629,6 +629,7 @@ public class SourceIndexCoverageTest extends BaseCoreTest {
         graph().schema().indexLabel("coverageAByScore").onV("coverageA")
                .by("coverageScore").secondary().create();
         Assert.assertEquals(ImmutableList.of(), ImmutableList.copyOf(graph().vertices(invalid)));
+        this.assertEmptyPage(invalid);
 
         ConditionQuery valid = new ConditionQuery(HugeType.VERTEX);
         valid.query(Condition.eq(graph().propertyKey("coverageScore").id(), 10));
@@ -1090,6 +1091,10 @@ public class SourceIndexCoverageTest extends BaseCoreTest {
         schema.edgeLabel("edgeB").link("coverageA", "coverageB")
               .properties("coverageName").enableLabelIndex(false).create();
         schema.indexLabel("edgeAByName").onE("edgeA").by("coverageName").secondary().create();
+        ConditionQuery invalid = new ConditionQuery(HugeType.EDGE);
+        invalid.query(Condition.eq(graph().propertyKey("coverageName").id(), 10));
+        this.assertEmptyPage(invalid);
+
         this.addVertices();
         Iterator<Vertex> vertices = graph().traversal().V().toList().iterator();
         Vertex a = vertices.next();
