@@ -133,6 +133,13 @@ Keep services stopped and quarantine the whole set outside Store discovery paths
 the cause and rerun from the unchanged originals. Existing outputs block a
 retry. Never use an individual verified DB or a subset of the staged roots.
 
+### If other partition records exist
+
+`Requested owner absent` means the database has partition records but none
+for the requested owner. `Requested owner present` means additional records
+exist, possibly for a system graph. In both cases stop and verify ownership
+against the original deployment. Do not remove records to pass the check.
+
 ### If a populated partition is missing its owner
 
 A follower can hold all the rows without a local graph partition record.
