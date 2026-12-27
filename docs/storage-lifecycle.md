@@ -49,6 +49,9 @@ Accepting a response refreshes the watchdog before parsing starts. Completion pr
 an accepted batch while it is being parsed; cancellation and errors can discard it.
 The state lock protects these transitions rather than response extraction.
 
+Closing a Store page scanner wakes a reader waiting for the next page without
+waiting for a server acknowledgement. Repeated closes send at most one stop request.
+
 ### Server worker and cleanup ownership
 
 Each scan/query owns its workers and iterators until cleanup finishes. Iterator cleanup
