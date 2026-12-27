@@ -383,12 +383,7 @@ public class GraphIndexTransaction extends AbstractTransaction {
             // Only visibility exclusions justify an empty result here. Visible
             // candidates without usable indexes must still fail below.
             if (hadCandidates && !hasVisibleCandidates) {
-                IdHolderList empty = new IdHolderList(paging);
-                if (paging) {
-                    // Keep a page slot so an empty first page is valid.
-                    empty.add(new PagingIdHolder(query, q -> PageIds.EMPTY));
-                }
-                return empty;
+                return emptyIndexResult(query);
             }
         }
         Set<MatchedIndex> indexes = this.collectMatchedIndexes(query, visibleLabels);
@@ -397,9 +392,8 @@ public class GraphIndexTransaction extends AbstractTransaction {
             throw noIndexException(this.graph(), query, label);
         }
 
-        // Value type of Condition not matched
         if (!validQueryConditionValues(this.graph(), query)) {
-            return IdHolderList.empty(paging);
+            return emptyIndexResult(query);
         }
 
         this.checkIndexCoverage(query, visibleLabels, indexes);
@@ -444,6 +438,15 @@ public class GraphIndexTransaction extends AbstractTransaction {
         } catch (Throwable failure) {
             throw closeIndexHolders(failure, holders);
         }
+    }
+
+    private static IdHolderList emptyIndexResult(ConditionQuery query) {
+        IdHolderList empty = new IdHolderList(query.paging());
+        if (query.paging()) {
+            // PageEntryIterator requires a slot even for an empty first page.
+            empty.add(new PagingIdHolder(query, q -> PageIds.EMPTY));
+        }
+        return empty;
     }
 
     private static ConditionQuery prepareIndexQuery(ConditionQuery query, MatchedIndex index) {

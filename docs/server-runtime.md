@@ -450,8 +450,9 @@ mode.
 
 When query-visible candidates remain, index matching precedes the property-type
 check. If at least one index matches but a value fails that check, the query returns
-an empty result before complete coverage is checked. If no index matches, it still
-raises `NoIndexException`, even for a type-mismatched value.
+an empty result before complete coverage is checked. With pagination, the first
+page is empty and has no continuation token. If no index matches, it still raises
+`NoIndexException`, even for a type-mismatched value.
 
 Normal queries exclude hidden labels and labels in `DELETING` or `UNDELETED`
 status. Internal requests that enable `showHidden` or `showDeleting` include the
