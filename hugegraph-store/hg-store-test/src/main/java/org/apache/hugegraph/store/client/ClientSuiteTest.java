@@ -45,6 +45,7 @@ import org.junit.runners.Suite;
         KvStreamTypeTest.class,
         MultiStreamIteratorTest.class,
         HgAssertTest.class,
+        TopWorkIteratorProxyTest.class,
         HgBufferProxyTest.class
 })
 public class ClientSuiteTest {

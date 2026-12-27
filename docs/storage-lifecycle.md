@@ -705,6 +705,9 @@ admission and standalone recovery installation.
 
 - [CommonKvStreamObserver](../hugegraph-store/hg-store-client/src/main/java/org/apache/hugegraph/store/client/query/CommonKvStreamObserver.java)
   owns client stream state and response delivery.
+- [TopWorkIteratorProxy](../hugegraph-store/hg-store-client/src/main/java/org/apache/hugegraph/store/client/TopWorkIteratorProxy.java)
+  closes exhausted sources during round-robin scans. Early close and result limits
+  release each remaining source once, even if another source fails to close.
 - [KvBatchScanner](../hugegraph-store/hg-store-client/src/main/java/org/apache/hugegraph/store/client/grpc/KvBatchScanner.java)
   sends batch scan feedback and distinguishes early cancellation from half-close.
 - [ScanResponseObserver](../hugegraph-store/hg-store-node/src/main/java/org/apache/hugegraph/store/node/grpc/scan/ScanResponseObserver.java)
