@@ -69,7 +69,7 @@ construction; a successful RPC and its readback are separate runtime checks.
 ### Launcher path overrides
 
 `bin/start-hugegraph.sh` accepts four path overrides. The override flags also work in
-`bin/init-store.sh` (`-c`/`-o`), `bin/stop-hugegraph.sh` (`-i`) and the monitor
+`bin/init-store.sh` (`-c`/`-l`/`-o`), `bin/stop-hugegraph.sh` (`-i`) and the monitor
 cron job installed by `-m true`, so stop/restart/monitor stay consistent with
 the paths `bin/start-hugegraph.sh` used.
 
@@ -82,6 +82,14 @@ the paths `bin/start-hugegraph.sh` used.
 
 `$TOP` is the distribution's install root (the parent of `bin/`); `$BIN` is
 `$TOP/bin`.
+
+For a read-only installation, give `bin/init-store.sh` writable directories
+for logs (`-l` or `LOGS_OVERRIDE`) and plugins (`-o` or `PLUGINS_OVERRIDE`).
+Flags take precedence over environment variables. A log override requires
+a readable `log4j2.xml` in the selected configuration directory. Initialization
+sets the `LOG_PATH` system property, so keep the packaged
+`${sys:LOG_PATH:-logs}` lookup when customizing that file. Without a log
+override, initialization retains the JVM's logging configuration.
 
 The launcher resolves relative paths against the caller's working directory.
 It creates the log directory, plugin directory and PID file's parent as needed.

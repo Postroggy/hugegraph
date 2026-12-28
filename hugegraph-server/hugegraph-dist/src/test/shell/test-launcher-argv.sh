@@ -40,6 +40,7 @@
 #
 # No JVM or cluster explictly is needed for this test.
 
+unset LOGS_OVERRIDE
 PASS=0; FAIL=0; SKIP=0
 ok()   { echo "PASS: $1"; PASS=$((PASS+1)); }
 bad()  { echo "FAIL: $1"; FAIL=$((FAIL+1)); }
@@ -298,6 +299,42 @@ else
 
         [ "$FAIL" -gt "$BEFORE" ] && dump_argv_on_failure "Server"
     fi
+fi
+
+capture_init_argv() {
+    rm -f "$DUMP"
+    (
+        cd "$TMP" || exit 1
+        JAVA_HOME="$STUB" ARGV_DUMP="$DUMP" PATH="$STUB/bin:$PATH" \
+            bash "$SRV/bin/init-store.sh" -c "external conf" -o "external plugins" "$@"
+    ) >"$TMP/init.out" 2>&1
+}
+
+printf 'graphs = %s/graphs\n' "$CONF_X" >"$CONF_X/rest-server.properties"
+: > "$CONF_X/log4j2.xml"
+if LOGS_OVERRIDE="external logs" capture_init_argv; then
+    assert_single "-Dlog4j.configurationFile=$CONF_X/log4j2.xml" "InitStore: external logging config"
+    assert_single "-DLOG_PATH=$LOGS_X" "InitStore: inherited log directory"
+else
+    bad "InitStore: failed with LOGS_OVERRIDE"
+fi
+if LOGS_OVERRIDE="unused" capture_init_argv -l "external logs"; then
+    assert_single "-DLOG_PATH=$LOGS_X" "InitStore: -l takes precedence over LOGS_OVERRIDE"
+    assert_no_fragments "InitStore"
+else
+    bad "InitStore: failed with -l"
+fi
+if LOGS_OVERRIDE="" capture_init_argv && [ -s "$DUMP" ] &&
+   ! grep -Eq '^-D(LOG_PATH|log4j\.configurationFile)=' "$DUMP"; then
+    ok "InitStore: no logging options without a log override"
+else
+    bad "InitStore: default logging changed"
+fi
+rm -f "$CONF_X/log4j2.xml"
+if ! capture_init_argv -l "external logs" && [ ! -e "$DUMP" ] && grep -q 'log4j2.xml' "$TMP/init.out"; then
+    ok "InitStore: missing logging config stops initialization"
+else
+    bad "InitStore: expected a missing logging config error before Java"
 fi
 
 ###############################################################################

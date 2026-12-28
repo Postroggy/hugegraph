@@ -28,13 +28,12 @@ function abs_path() {
 BIN=$(abs_path)
 TOP="$(cd "${BIN}"/../ && pwd)"
 
-# Support overrides via flags (for standalone invocation) or env vars (inherited
-# when launched from start-hugegraph.sh).
-while getopts "c:o:" arg; do
+while getopts "c:l:o:" arg; do
     case ${arg} in
         c) CONF_OVERRIDE="$OPTARG" ;;
+        l) LOGS_OVERRIDE="$OPTARG" ;;
         o) PLUGINS_OVERRIDE="$OPTARG" ;;
-        ?) echo "USAGE: $0 [-c conf_dir] [-o plugins_dir]" && exit 1 ;;
+        ?) echo "USAGE: $0 [-c conf_dir] [-l logs_dir] [-o plugins_dir]" && exit 1 ;;
     esac
 done
 
@@ -43,11 +42,13 @@ done
 # Validate the RAW overrides before canonicalization: command substitution
 # strips trailing newlines, which would hide an embedded CR/LF.
 reject_unsafe_path "$CONF_OVERRIDE" "-c conf dir" crlf || exit 1
+reject_unsafe_path "$LOGS_OVERRIDE" "-l logs dir" crlf || exit 1
 # The plugins dir is joined into the ':'-separated CLASSPATH
 reject_unsafe_path "$PLUGINS_OVERRIDE" "-o plugins dir" classpath || exit 1
 
 # Canonicalize relative path overrides to absolute paths
 CONF_OVERRIDE="$(canonicalize_dir "$CONF_OVERRIDE" nocreate)" || exit 1
+LOGS_OVERRIDE="$(canonicalize_dir "$LOGS_OVERRIDE")" || exit 1
 PLUGINS_OVERRIDE="$(canonicalize_dir "$PLUGINS_OVERRIDE")" || exit 1
 
 # Re-validate the *effective*, canonicalized plugins path: cd/pwd resolves a
@@ -68,6 +69,13 @@ ensure_file_readable "${CONF}/rest-server.properties" "REST server config" || ex
 
 GRAPHS_DIR=$(read_graphs_dir "$CONF/rest-server.properties")
 reject_relative_conf_path "$GRAPHS_DIR" "graphs" "${CONF}/rest-server.properties" || exit 1
+
+LOGGING_OPTIONS=()
+if [[ -n "$LOGS_OVERRIDE" ]]; then
+    ensure_file_readable "$CONF/log4j2.xml" "Log4j2 configuration" || exit 1
+    ensure_path_writable "$LOGS_OVERRIDE"
+    LOGGING_OPTIONS=("-Dlog4j.configurationFile=$CONF/log4j2.xml" "-DLOG_PATH=$LOGS_OVERRIDE")
+fi
 
 if [[ -n "$JAVA_HOME" ]]; then
     JAVA="$JAVA_HOME"/bin/java
@@ -91,7 +99,7 @@ CP="$CP":$(find -L "${LIB}" -name '*.jar' \
 CP="$CP":$(find -L "${PLUGINS}" -name '*.jar' | sort | tr '\n' ':')
 source "$BIN/preload-topling.sh" || exit 1
 CP="${TOPLING_RUNTIME_CLASSPATH:+$TOPLING_RUNTIME_CLASSPATH:}$CP"
-"${JAVA}" @"${JVM_MODULE_OPTIONS}" -cp "$CP" \
+"${JAVA}" @"${JVM_MODULE_OPTIONS}" "${LOGGING_OPTIONS[@]}" -cp "$CP" \
 org.apache.hugegraph.cmd.InitStore "${CONF}"/rest-server.properties
 INIT_STORE_STATUS=$?
 if [[ ${INIT_STORE_STATUS} -ne 0 ]]; then
