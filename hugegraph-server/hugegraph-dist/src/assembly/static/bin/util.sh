@@ -133,6 +133,13 @@ function read_property() {
     cat "$file_name" | sed -n -e "s/^[ ]*//g;/^#/d;s/^$property_name=//p" | tail -1
 }
 
+function read_graphs_dir() {
+    local path
+    path=$(sed -En 's/^[[:space:]]*graphs([[:space:]]*[:=][[:space:]]*|[[:space:]]+)//p' "$1" | tail -1)
+    # ServerOptions.GRAPHS resolves the default from the install root.
+    printf '%s\n' "${path:-./conf/graphs}"
+}
+
 function write_property() {
     local file=$1
     local key=$2
@@ -735,7 +742,6 @@ function crontab_remove() {
     return 0
 }
 
-# wait_for_startup friendly_name host port timeout_s
 function wait_for_startup() {
     local pid="$1"
     local server_name="$2"
@@ -747,7 +753,8 @@ function wait_for_startup() {
     local stop_s=$((now_s + timeout_s))
 
     local status
-    local error_file_name="startup_error.txt"
+    local error_file_name
+    error_file_name=$(mktemp -- "${TMPDIR:-/tmp}/startup_error.XXXXXX") || error_file_name=
 
     echo -n "Connecting to $server_name ($server_url)"
     while [ "$now_s" -lt "$stop_s" ]; do
@@ -771,7 +778,7 @@ function wait_for_startup() {
         [ "$remain_s" -le 0 ] && break
         local connect_s=$((remain_s < 5 ? remain_s : 5))
         status=$(curl -I -sS -k --connect-timeout "$connect_s" --max-time "$remain_s" \
-                      -w "%{http_code}" -o /dev/null "$server_url" 2> "$error_file_name")
+                      -w "%{http_code}" -o /dev/null "$server_url" 2> "${error_file_name:-/dev/null}")
         if [[ "$status" -eq 200 || "$status" -eq 401 ]]; then
             echo "OK"
             echo "Started [pid $pid]"

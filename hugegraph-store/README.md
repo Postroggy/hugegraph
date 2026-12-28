@@ -258,8 +258,12 @@ bin/start-hugegraph-store.sh [-c CONF_DIR] [-l LOGS_DIR] [-i PID_FILE] [-o PLUGI
     [-g GC_TYPE] [-j "JVM_OPTIONS"] [-d DAEMON]
 ```
 
-- `-c`: Conf directory (default: `conf` under the install root). Resolved to an
-  absolute path if relative; must already exist (it is read, never created).
+- `-c` or `CONF_OVERRIDE` selects an existing configuration directory. The launcher
+  resolves relative paths from the working directory and uses `log4j2.xml` in
+  that directory. Without an override, it honors `logging.config` in
+  `conf/application.yml` under the install root.
+  When PD manages Store configuration, Store needs write access to this directory
+  to save `application-pd.yml`. If the write fails, Store skips the update.
 - `-l`: Logs directory (default: `logs` under the install root). Resolved to an
   absolute path if relative; created if missing.
 - `-i`: PID file (default: `bin/pid` under the install root). Resolved to an

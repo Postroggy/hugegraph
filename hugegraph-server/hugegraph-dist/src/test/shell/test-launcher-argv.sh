@@ -173,6 +173,25 @@ assert_single() { # <expected element> <label>
     fi
 }
 
+assert_default_logging() {
+    local role="$1" install="$2" launcher="$3"
+    local DUMP="$TMP/$role-default-argv.txt"
+    write_app_yml "$install/conf"
+    (
+        ulimit -n 2048 2>/dev/null
+        ulimit -u 2048 2>/dev/null
+        CONF_OVERRIDE="" JAVA_HOME="$STUB" ARGV_DUMP="$DUMP" PATH="$STUB/bin:$PATH" \
+            bash "$install/bin/$launcher" -d false -l "$LOGS_X" -o "$PLUGINS_X"
+    ) >/dev/null 2>&1
+    if [ ! -s "$DUMP" ]; then
+        bad "$role: no argv captured without -c"
+    elif grep -q '^-Dlogging\.config=' "$DUMP"; then
+        bad "$role: launcher overrode logging.config without -c"
+    else
+        ok "$role: application.yml controls logging.config without -c"
+    fi
+}
+
 # The split fragments must not appear at all. This is the direct regression
 # assertion for the reported "main class conf.log4j2.xml" failure.
 assert_no_fragments() { # <label prefix>
@@ -307,6 +326,35 @@ if [ -f "$SRV/bin/hugegraph-server.sh" ]; then
     fi
 fi
 
+echo "== External graph paths =="
+mkdir -p "$CONF_X/graphs"
+: > "$CONF_X/gremlin-server.yaml"
+for entry in init-store start-hugegraph; do
+    args=(-c "$CONF_X" -o "$PLUGINS_X")
+    if [[ $entry == start-hugegraph ]]; then
+        args+=(-d false -l "$LOGS_X" -i "$TMP/server.pid")
+    fi
+    for property in "" "graphs=" "graphs = ./conf/graphs" "graphs = $CONF_X/graphs" "graphs: $CONF_X/graphs"; do
+        printf '%s\n' 'restserver.url=http://127.0.0.1:0' 'gremlinserver.url=http://127.0.0.1:0' \
+            "$property" > "$CONF_X/rest-server.properties"
+        rm -f "$DUMP"
+        JAVA_HOME="$STUB" ARGV_DUMP="$DUMP" PATH="$STUB/bin:$PATH" \
+            bash "$SRV/bin/$entry.sh" "${args[@]}" > "$TMP/$entry.log" 2>&1
+        rc=$?
+        if [[ $property == *"$CONF_X/graphs" ]]; then
+            if [[ $rc == 0 && -s "$DUMP" ]]; then
+                ok "$entry accepts an absolute graph path with spaces"
+            else
+                bad "$entry rejected an absolute graph path"
+            fi
+        elif [[ $rc == 1 && ! -e "$DUMP" ]] && grep -q 'graphs' "$TMP/$entry.log"; then
+            ok "$entry rejects '$property' before starting Java"
+        else
+            bad "$entry did not reject '$property' with -c"
+        fi
+    done
+done
+
 ###############################################################################
 echo "== 3. PD: start-hugegraph-pd.sh =="
 ###############################################################################
@@ -331,12 +379,15 @@ else
         BEFORE=$FAIL
         assert_single "-Dlog4j.configurationFile=$CONF_X/log4j2.xml" \
             "PD: -Dlog4j.configurationFile is one argv element"
+        assert_single "-Dlogging.config=$CONF_X/log4j2.xml" \
+            "PD: -c selects the external log configuration"
         assert_single "-DLOG_PATH=$LOGS_X" \
             "PD: -DLOG_PATH is one argv element"
         assert_single "-Dspring.config.location=$CONF_X/application.yml" \
             "PD: -Dspring.config.location is one argv element"
         assert_no_fragments "PD"
         [ "$FAIL" -gt "$BEFORE" ] && dump_argv_on_failure "PD"
+        assert_default_logging "PD" "$PD" "start-hugegraph-pd.sh"
     fi
 fi
 
@@ -368,6 +419,8 @@ else
         BEFORE=$FAIL
         assert_single "-Dlog4j.configurationFile=$CONF_X/log4j2.xml" \
             "Store: -Dlog4j.configurationFile is one argv element"
+        assert_single "-Dlogging.config=$CONF_X/log4j2.xml" \
+            "Store: -c selects the external log configuration"
         assert_single "-DLOG_PATH=$LOGS_X" \
             "Store: -DLOG_PATH is one argv element"
         assert_single "-Dspring.config.location=$CONF_X/application.yml" \
@@ -377,6 +430,7 @@ else
             "Store: -Xlog:gc file path is one argv element"
         assert_no_fragments "Store"
         [ "$FAIL" -gt "$BEFORE" ] && dump_argv_on_failure "Store"
+        assert_default_logging "Store" "$ST" "start-hugegraph-store.sh"
     fi
 fi
 

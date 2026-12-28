@@ -82,7 +82,7 @@ topling_select_runtime() {
     }
     conf="${TOPLINGDB_EASY_MIGRATE_CONF:-}"
     if [ -z "$conf" ]; then
-        conf="$top/conf/toplingdb.yaml"
+        conf="${CONF_OVERRIDE:-$top/conf}/toplingdb.yaml"
         export TOPLING_AUTO_MIGRATE_CONF="$conf"
     fi
     [ -r "$conf" ] || { echo "Error: unreadable Easy Migrate configuration: $conf" >&2; return 1; }

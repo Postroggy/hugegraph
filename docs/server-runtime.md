@@ -83,16 +83,17 @@ the paths `bin/start-hugegraph.sh` used.
 `$TOP` is the distribution's install root (the parent of `bin/`); `$BIN` is
 `$TOP/bin`.
 
-Relative values are resolved to absolute paths before use: `-l` and `-o` name
-directories the launcher writes into, so a relative or missing directory is
-created; `-c` is only ever read, so a relative value is resolved without
-creating anything, and a missing `-c` directory is a startup error. `-i`'s
-parent directory is created by `start-hugegraph.sh`,
-matching `-l`/`-o`; `stop-hugegraph.sh` and the monitor cron job resolve the
-same `-i` path read-only, without creating it, so a missing PID file or
-parent at stop time is a lookup error rather than being created.
-A value for `-c` must still be an existing path once resolved — the launcher
-does not create the external conf dir for you unless it already exists.
+The launcher resolves relative paths against the caller's working directory.
+It creates the log directory, plugin directory and PID file's parent as needed.
+The configuration directory must already exist. A daemon startup probe uses
+a temporary file under `TMPDIR` (default `/tmp`) for diagnostics. It still
+checks readiness if the file cannot be created. The stop and monitor scripts
+look up the existing PID file.
+
+With `-p true`, the launcher must also be able to create and edit
+`gremlin-server-preload.yaml` in the selected configuration directory and
+`example-preload.groovy` in `$TOP/scripts`. Leave preloading off when either
+directory is read-only.
 
 Avoid `:`, `;`, `%`, and embedded CR/LF characters in any of these four paths:
 `-o` is joined into a `:`-separated CLASSPATH (and `;`-separated on Cygwin), so
@@ -103,11 +104,15 @@ resolving a relative value to an absolute one, since resolution against the
 working directory can itself introduce a problem character that was not in
 the original value.
 
-When `-c` points at an external conf directory, keep `graphs` in
-`rest-server.properties`, `ssl.keystore_file` (when `restserver.url` is
-`https`), and `tokens` under `gremlin-server.yaml`'s `config:` block (written
+When using `-c` or `CONF_OVERRIDE`, set `graphs` in `rest-server.properties` to
+an absolute directory, for example `graphs = /srv/hugegraph/graphs`. Server
+startup and `init-store.sh` reject missing, empty and relative values because
+the default graph directory is relative to the installation root.
+
+Keep `ssl.keystore_file` (when `restserver.url` is `https`) and `tokens`
+under `gremlin-server.yaml`'s `config:` block (written
 by `enable-auth.sh`) as absolute paths, or under that `-c` directory. All
-three are otherwise resolved by the JVM against the working directory
+paths are otherwise resolved by the JVM against the working directory
 (`$TOP`).
 
 The Cypher endpoint's `conf/remote-objects.yaml` (the Gremlin host/port it

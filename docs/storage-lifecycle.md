@@ -637,9 +637,13 @@ export TOPLINGDB_ROCKSDB_PROVIDER=topling
 # Run the start command for this component from the table above.
 ```
 
-The component uses its own `conf/toplingdb.yaml`. An explicit
-`TOPLINGDB_EASY_MIGRATE_CONF=/absolute/path/config.yaml` overrides that native
-configuration. The shipped profile disables the native HTTP server and keeps
+By default each component reads its own `conf/toplingdb.yaml`. With `-c` or
+`CONF_OVERRIDE`, Server, `init-store.sh`, PD and Store read `toplingdb.yaml`
+from the selected configuration directory. An explicit
+`TOPLINGDB_EASY_MIGRATE_CONF=/absolute/path/config.yaml` takes precedence.
+If the selected file is missing or unreadable, the launcher stops without falling
+back to another profile.
+The shipped profile disables the native HTTP server and keeps
 `memtable_as_log_index=false`, which is required by the Java write path. Tune the native
 profile for your machine before production use; it does not replace the component's
 business configuration.

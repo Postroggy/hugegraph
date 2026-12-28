@@ -64,15 +64,9 @@ JVM_MODULE_OPTIONS="${BIN}/jvm-module.options"
 configure_riscv64_libatomic || exit 1
 ensure_path_writable "${PLUGINS}"
 
-# Verify the config exists before reading it: read_property returns an empty
-# string for a missing file, which is indistinguishable from an unset property.
-# InitStore is handed this same file below, so fail here with a clear message.
 ensure_file_readable "${CONF}/rest-server.properties" "REST server config" || exit 1
 
-# InitStore reads 'graphs' relative to the working directory (set to $TOP
-# below), not relative to $CONF, so a relative value would silently initialize
-# the packaged graphs instead of the ones under an overridden -c directory.
-GRAPHS_DIR=$(read_property "${CONF}/rest-server.properties" "graphs")
+GRAPHS_DIR=$(read_graphs_dir "$CONF/rest-server.properties")
 reject_relative_conf_path "$GRAPHS_DIR" "graphs" "${CONF}/rest-server.properties" || exit 1
 
 if [[ -n "$JAVA_HOME" ]]; then

@@ -119,9 +119,7 @@ if [ -z "$GREMLIN_SERVER_URL" ]; then
 fi
 REST_SERVER_URL=$(read_property "$CONF/rest-server.properties" "restserver.url")
 
-# 'graphs' is read by HugeGraphServer/GraphManager relative to the working
-# directory (set to $TOP below), not relative to $CONF.
-GRAPHS_DIR=$(read_property "$CONF/rest-server.properties" "graphs")
+GRAPHS_DIR=$(read_graphs_dir "$CONF/rest-server.properties")
 reject_relative_conf_path "$GRAPHS_DIR" "graphs" "$CONF/rest-server.properties" || exit 1
 
 # enable-auth.sh writes 'config: {tokens: conf/rest-server.properties}' into

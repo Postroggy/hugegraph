@@ -369,6 +369,25 @@ echo "7. Startup probe is bounded"
     cd "$WORK" || exit 1
     trap 'cd /; rm -rf "$WORK"' EXIT
 
+    mkdir "$WORK/probes"
+    export TMPDIR="$WORK/probes"
+    echo keep > startup_error.txt
+    curl() { echo 200; }
+    if wait_for_startup "$$" "test-server" "http://127.0.0.1:1" 5 >/dev/null &&
+       [[ -f startup_error.txt && $(cat startup_error.txt) == keep ]] &&
+       [[ -z $(ls -A "$TMPDIR") ]]; then
+        pass "startup leaves the caller's files intact and cleans up the probe"
+    else
+        fail "startup probe isolation" "probe failed, touched startup_error.txt or left a temporary file"
+    fi
+
+    if (mktemp() { return 1; }
+        wait_for_startup "$$" "test-server" "http://127.0.0.1:1" 5 >/dev/null); then
+        pass "startup still checks readiness when no probe log is available"
+    else
+        fail "startup without a probe log" "an available server was reported down"
+    fi
+
     CLOCK_FILE="$WORK/clock"
     ARGS_FILE="$WORK/curl-args"
     SLEEP_FILE="$WORK/sleep-args"

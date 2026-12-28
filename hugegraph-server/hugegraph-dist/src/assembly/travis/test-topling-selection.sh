@@ -17,6 +17,7 @@
 #
 # Selection-only fixtures; real JNI preparation and live services are separate gates.
 set -Eeuo pipefail
+unset CONF_OVERRIDE
 SOURCE_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/../static/bin" && pwd)"
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "$TEST_ROOT"' EXIT
@@ -35,6 +36,17 @@ for component in server pd store; do
     (cd "$TEST_ROOT/$component/topling" && sha256sum rocksdbjni.jar librocksdbjni-linux64.so > easy-migrate.sha256)
     printf '%s\n' 'http: {auto_start_http: false}' > "$TEST_ROOT/$component/conf/toplingdb.yaml"
 done
+cp "$SOURCE_BIN"/{dump-store.sh,util.sh,jvm-module.options} "$TEST_ROOT/server/bin/"
+mkdir "$TEST_ROOT/bin"
+printf '%s\n' '#!/bin/sh' 'test "$TOPLINGDB_EASY_MIGRATE_CONF" = "$EXPECTED_PROFILE"' \
+    > "$TEST_ROOT/bin/java"
+chmod +x "$TEST_ROOT/bin/java"
+PATH="$TEST_ROOT/fake-bin:$PATH" JAVA_HOME="$TEST_ROOT" TOPLINGDB_ROCKSDB_PROVIDER=topling \
+    CONF_OVERRIDE="$TEST_ROOT/unused" EXPECTED_PROFILE="$TEST_ROOT/server/conf/toplingdb.yaml" \
+    bash "$TEST_ROOT/server/bin/dump-store.sh"
+
+mkdir "$TEST_ROOT/external conf" "$TEST_ROOT/empty"
+cp "$TEST_ROOT/server/conf/toplingdb.yaml" "$TEST_ROOT/external conf/"
 for order in 'pd store' 'store pd' 'server pd'; do
     read -r first second <<< "$order"
     PATH="$TEST_ROOT/fake-bin:$PATH" bash -ec '
@@ -55,6 +67,14 @@ for order in 'pd store' 'store pd' 'server pd'; do
         test "$CLASSPATH" = :unrelated.jar::
         test "$TOPLING_RUNTIME_CLASSPATH" = "$1/$3/topling/rocksdbjni.jar"
         test "$TOPLINGDB_EASY_MIGRATE_CONF" = "$1/$3/conf/toplingdb.yaml"
+        export CONF_OVERRIDE="$1/external conf"
+        source "$1/$2/bin/preload-topling.sh"
+        test "$TOPLINGDB_EASY_MIGRATE_CONF" = "$CONF_OVERRIDE/toplingdb.yaml"
+        test "$TOPLING_AUTO_MIGRATE_CONF" = "$TOPLINGDB_EASY_MIGRATE_CONF"
+        if (CONF_OVERRIDE="$1/empty"; source "$1/$2/bin/preload-topling.sh") 2> "$1/error"; then
+            echo "FAIL: missing external configuration was accepted" >&2; exit 1
+        fi
+        grep -Fq "unreadable Easy Migrate configuration: $1/empty/toplingdb.yaml" "$1/error"
         export TOPLINGDB_EASY_MIGRATE_CONF="$1/$2/conf/toplingdb.yaml"
         source "$1/$3/bin/preload-topling.sh"
         test "$TOPLINGDB_EASY_MIGRATE_CONF" = "$1/$2/conf/toplingdb.yaml"
