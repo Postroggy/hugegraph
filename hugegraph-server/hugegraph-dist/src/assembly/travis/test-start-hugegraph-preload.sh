@@ -22,11 +22,12 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 mkdir -p "$root/bin" "$root/conf" "$root/scripts"
 cp "${1:?Expected path to start-hugegraph.sh}" "$root/bin/start-hugegraph.sh"
+cat "$(dirname "$1")/util.sh" > "$root/bin/util.sh"
 cd "$root"
 root=$(pwd -P)
 
-cat > bin/util.sh <<'STUB'
-read_property() { echo http://127.0.0.1:8080; }
+printf '%s\n' 'restserver.url=http://127.0.0.1:8080' > conf/rest-server.properties
+cat >> bin/util.sh <<'STUB'
 check_port() { :; }
 wait_for_startup() { wait "$1"; }
 sed() {
@@ -44,13 +45,32 @@ chmod +x bin/hugegraph-server.sh
 
 yaml="$root/conf/gremlin-server-preload.yaml"
 groovy="$root/scripts/example-preload.groovy"
+template_mode=0444
+generated_mode=$(printf '%04o' "$((template_mode & ~$(umask)))")
 failures=0
+
+write_stale_files() {
+    echo stale > "$yaml"
+    echo stale > "$groovy"
+}
+
+check_generated_file() {
+    local file=$1 expected=$2
+    if [[ $(find "$file" -type f -perm "$generated_mode" -print) != "$file" ]]; then
+        echo "Expected $file with mode $generated_mode" >&2
+        return 1
+    fi
+    if [[ $(cat "$file") != "$expected" ]]; then
+        echo "Unexpected contents in $file" >&2
+        return 1
+    fi
+}
+
 prepare_case() {
     local scenario=$1
     echo 'files: [scripts/empty-sample.groovy]' > conf/gremlin-server.yaml
     printf '%s\n' 'registerBackends()' 'load()' 'serverStarted()' > scripts/example.groovy
-    echo stale > "$yaml"
-    echo stale > "$groovy"
+    write_stale_files
     export FAIL_SED=""
     case "$scenario" in
         copy-yaml) rm conf/gremlin-server.yaml ;;
@@ -65,8 +85,9 @@ run_case() {
     rm -f launched bin/pid
     bash bin/start-hugegraph.sh -d "$daemon" -p true || status=$?
     if [[ "$scenario" == success || "$scenario" == restart ]]; then
-        if [[ $status == 0 && -s bin/pid && $(cat launched) == "$yaml" &&
-              $(cat "$yaml") == 'files: [scripts/example-preload.groovy]' && $(cat "$groovy") == 'load()' ]]; then
+        if [[ $status == 0 && -s bin/pid && $(cat launched) == "$yaml" ]] &&
+           check_generated_file "$yaml" 'files: [scripts/example-preload.groovy]' &&
+           check_generated_file "$groovy" 'load()'; then
             echo "PASS: $scenario (daemon=$daemon)"
             return 0
         fi
@@ -86,7 +107,10 @@ for scenario in copy-yaml copy-groovy edit-yaml edit-groovy; do
 done
 prepare_case success
 rm -f "$yaml" "$groovy"
-chmod 0444 conf/gremlin-server.yaml scripts/example.groovy
+chmod "$template_mode" conf/gremlin-server.yaml scripts/example.groovy
 run_case success false
+chmod u+w "$yaml" "$groovy"
+write_stale_files
+chmod "$generated_mode" "$yaml" "$groovy"
 run_case restart true
 exit "$failures"
