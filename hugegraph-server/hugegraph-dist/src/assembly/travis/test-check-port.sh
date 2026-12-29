@@ -88,6 +88,29 @@ echo "check_port contract tests ($UTIL_SH)"
 # --------------------------------------------------------------------------
 echo ""
 echo "1. URL to port"
+(
+    config=$(mktemp) || { fail "read_property fixture" "mktemp failed"; exit 1; }
+    trap 'rm -f "$config"' EXIT
+    {
+        printf '\trestserver.url = http://127.0.0.1:9080  \r\n'
+        printf 'gremlinserver.url: http://127.0.0.1:9182\n'
+        printf ' # restserver.url=http://127.0.0.1:9081\n'
+        printf 'restserverXurl=http://127.0.0.1:9082\n'
+        printf 'graphs = /tmp/graphs dir  \n'
+        printf 'other.key=value with spaces  \n'
+    } > "$config"
+    expect "REST URL with spaces around =" "http://127.0.0.1:9080" \
+           "$(read_property "$config" restserver.url)"
+    expect "Gremlin URL with a colon separator" "http://127.0.0.1:9182" \
+           "$(read_property "$config" gremlinserver.url)"
+    expect "graph directory keeps trailing spaces" "/tmp/graphs dir  " \
+           "$(read_graphs_dir "$config")"
+    expect "other values keep trailing spaces" "value with spaces  " "$(read_property "$config" other.key)"
+    printf 'gremlinserver.url=http://127.0.0.1:9182\n' > "$config"
+    expect "compact URL assignment" "http://127.0.0.1:9182" \
+           "$(read_property "$config" gremlinserver.url)"
+    expect "missing REST URL" "" "$(read_property "$config" restserver.url)"
+)
 # "<url>|<expected>", where SKIP means "no usable port, preflight is skipped".
 url_cases=(
     'http://127.0.0.1:8080|8080'

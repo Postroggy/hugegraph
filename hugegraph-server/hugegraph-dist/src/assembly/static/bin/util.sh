@@ -122,20 +122,25 @@ function configure_riscv64_libatomic() {
     export LD_PRELOAD="${LD_PRELOAD:+${LD_PRELOAD}:}${libatomic}"
 }
 
-# read a property from .properties file
+function read_server_setting() {
+    local key="${2//./\\.}"
+    sed -En "s/^[[:space:]]*${key}([[:space:]]*[:=][[:space:]]*|[[:space:]]+)//p" "$1" | tail -1
+}
+
 function read_property() {
-    # file path
-    local file_name
+    if [[ "$2" == restserver.url || "$2" == gremlinserver.url ]]; then
+        read_server_setting "$1" "$2" | sed 's/[[:space:]]*$//'
+        return
+    fi
+
     local property_name
-    file_name=$1
-    # replace "." to "\."
     property_name=$(echo "$2" | sed 's/\./\\\./g')
-    cat "$file_name" | sed -n -e "s/^[ ]*//g;/^#/d;s/^$property_name=//p" | tail -1
+    sed -n -e "s/^[ ]*//g;/^#/d;s/^$property_name=//p" "$1" | tail -1
 }
 
 function read_graphs_dir() {
     local path
-    path=$(sed -En 's/^[[:space:]]*graphs([[:space:]]*[:=][[:space:]]*|[[:space:]]+)//p' "$1" | tail -1)
+    path=$(read_server_setting "$1" graphs)
     # ServerOptions.GRAPHS resolves the default from the install root.
     printf '%s\n' "${path:-./conf/graphs}"
 }

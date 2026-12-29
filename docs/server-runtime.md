@@ -117,6 +117,11 @@ an absolute directory, for example `graphs = /srv/hugegraph/graphs`. Server
 startup and `init-store.sh` reject missing, empty and relative values because
 the default graph directory is relative to the installation root.
 
+The startup checks read `restserver.url` and `gremlinserver.url` from the
+selected `rest-server.properties`. Both `restserver.url = http://127.0.0.1:8080`
+and `restserver.url: http://127.0.0.1:8080` point the readiness check to
+`http://127.0.0.1:8080/graphs`. Use one entry per setting.
+
 Keep `ssl.keystore_file` (when `restserver.url` is `https`) and `tokens`
 under `gremlin-server.yaml`'s `config:` block (written
 by `enable-auth.sh`) as absolute paths, or under that `-c` directory. All
